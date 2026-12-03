@@ -1,63 +1,51 @@
 # 🤖 AI Code Mentor
 
-Hệ thống Trợ giảng Lập trình Thông minh theo phương pháp gợi mở sư phạm (**Socratic AI Mentor**), tích hợp trình biên dịch & chấm code trực tuyến (Online Judge / Web IDE) và hệ thống quản lý học tập dành cho sinh viên, giảng viên và quản trị viên ngành CNTT.
+Hệ thống Trợ giảng Lập trình Thông minh theo phương pháp gợi mở sư phạm (**Socratic AI Mentor**), tích hợp trình biên dịch & chấm code trực tuyến (Online Judge / Web IDE) và hệ thống quản lý học tập dành cho sinh viên & giảng viên ngành CNTT.
 
 ---
 
-## 🌟 Tính Năng Nổi Bật
+## 🌟 Tổng Quan Kiến Trúc & Công Nghệ
 
-- **Trợ lý AI Mentor (Socratic Method):**
-  - Tích hợp **Google Gemini Interactions API** (`gemini-3.1-flash-lite`, `gemini-3.8-flash`).
-  - Hướng dẫn tư duy gợi mở sư phạm từng bước, **tuyệt đối không spoil toàn bộ lời giải**.
-  - Phân tích nguyên nhân lỗi biên dịch/runtime, gợi ý trường hợp biên (edge cases) và phân tích độ phức tạp thuật toán $O(N)$ định dạng toán KaTeX chuẩn xác.
-- **Trình biên dịch & Sandbox An toàn:**
-  - Hỗ trợ đa ngôn ngữ: Python, C++, Java, JavaScript, C, SQL.
-  - Cơ chế bảo mật 2 tầng: Bộ lọc tĩnh AST / Regex chặn thư viện nguy hiểm (`os`, `subprocess`, `socket`, `fstream`...) và cơ chế giới hạn tài nguyên hệ điều hành (`setrlimit`).
-- **Kiến trúc Sẵn sàng Tải cao (500+ CCU):**
-  - **Cơ sở dữ liệu:** PostgreSQL 16 với SQLAlchemy Connection Pooling (`pool_size=25`, `max_overflow=50`).
-  - **Hàng đợi chấm code:** Kiến trúc bất đồng bộ **Redis + Celery Judge Worker**, giảm tải tối đa cho web server, xử lý chấm bài song song mà không nghẽn luồng.
-  - **Web Server:** Chạy đa tiến trình qua **Gunicorn + Uvicorn Workers**.
-- **Phân quyền 3 Vai trò (RBAC):**
-  - 🎓 **Sinh viên (Student):** Web IDE Monaco Editor, chạy thử test cases, nộp bài chính thức, xem lịch sử, chat hỏi đáp Socratic AI.
-  - 👨‍🏫 **Giảng viên (Teacher):** Quản lý môn học, lớp học, ngân hàng bài tập, thống kê tiến độ học tập của từng lớp.
-  - 🛡️ **Quản trị viên (Admin):** Quản trị tài khoản toàn hệ thống, giám sát nhật ký vi phạm an ninh sandbox, cấu hình tham số AI runtime & quota câu hỏi.
+Dự án được xây dựng theo kiến trúc Client - Server tách biệt:
 
----
+- **`ai-mentor-fe` (Frontend)**:
+  - Framework & Tooling: **React 19**, **Vite**, **TypeScript**, **TailwindCSS**.
+  - Code Editor: **Monaco Editor** (`@monaco-editor/react`).
+  - Giao diện & Hiệu ứng: Icon **Lucide React**, **Heroicons**, animation **GSAP**, toán học **KaTeX**.
+  - Tối ưu tải trang: Code-splitting với `lazy()` và `Suspense` cho Teacher, Admin Dashboard và Student Workspace.
 
-## 🏗️ Tổng Quan Kiến Trúc
+- **`ai-mentor-be` (Backend API & Judge Service)**:
+  - API Framework: **FastAPI** (Python), **Pydantic v2**, tự động sinh tài liệu Swagger / OpenAPI.
+  - Cơ sở dữ liệu: **PostgreSQL 16** (kèm Connection Pool chịu tải cao) hoặc dự phòng nhanh bằng **SQLite** cho môi trường local development không cài Docker.
+  - ORM & Migration: **SQLAlchemy 2.x** và **Alembic**.
+  - Asynchronous Code Judge: **Redis** broker + **Celery Worker** hỗ trợ xếp hàng chấm bài bất đồng bộ tránh nghẽn luồng.
+  - Khởi chạy Production: Hỗ trợ multi-worker với **Gunicorn** + **UvicornWorker**.
+  - AI Mentor: Tích hợp Google **Gemini API** (`gemini-3.8-flash` / Gemini Interactions API) hướng dẫn sư phạm Socratic (kèm mock fallback khi không có API key).
+
+- **`docker-compose.yml`**: Khởi chạy nhanh cụm container PostgreSQL 16 và Redis 7 cho backend.
 
 ```text
 AI-Code-Mentor/
-├── ai-mentor-fe/       # Frontend UI (React 19 + Vite + TypeScript + TailwindCSS + Monaco)
-├── ai-mentor-be/       # Backend API (FastAPI + SQLAlchemy + Celery + Gunicorn)
-│   ├── app/
-│   │   ├── api/        # RESTful API Endpoints (Auth, Exercises, Submissions, Admin, AI)
-│   │   ├── core/       # Cấu hình hệ thống, bảo mật JWT, Celery app
-│   │   ├── models/     # Mô hình dữ liệu ORM (Users, Classes, Exercises, Submissions, Chat)
-│   │   ├── schemas/    # Pydantic Schemas request/response
-│   │   ├── services/   # Bộ thực thi mã nguồn Sandbox & Gemini AI Service
-│   │   └── tasks/      # Background Celery judge tasks
-│   ├── gunicorn_conf.py# Cấu hình đa tiến trình Gunicorn Multi-Worker
-│   ├── start_server.sh # Script khởi động Web Server sản xuất
-│   └── start_judge_worker.sh # Script khởi động Celery Judge Worker
-├── docker-compose.yml  # Dịch vụ PostgreSQL 16 & Redis 7 containerized
-└── README.md           # Hướng dẫn chi tiết triển khai & vận hành
+├── ai-mentor-fe/       # Mã nguồn giao diện Frontend (React 19 + Vite + TypeScript)
+├── ai-mentor-be/       # Mã nguồn Backend API (FastAPI + SQLAlchemy + Celery)
+├── docker-compose.yml  # File khởi chạy PostgreSQL 16 & Redis 7 container
+└── README.md           # Hướng dẫn tổng quan & cài đặt hệ thống
 ```
 
 ---
 
 ## 📋 Yêu Cầu Môi Trường (Prerequisites)
 
-1. **Node.js** (Phiên bản `>= 20.x` hoặc `22.x`) và **npm**.
-2. **Python** (Phiên bản `>= 3.10` hoặc `3.11`/`3.12`/`3.14`).
-3. **Docker** & **Docker Compose** (Khởi chạy PostgreSQL và Redis).
-4. **Git**.
+- **Node.js**: Phiên bản `>= 18.x` (khuyến nghị `20.x` hoặc mới hơn) & **npm**.
+- **Python**: Phiên bản `>= 3.10` (khuyến nghị `3.11`, `3.12` hoặc `3.14`).
+- **Git**.
+- *(Tùy chọn nhưng khuyến nghị)*: **Docker** & **Docker Compose** (để chạy PostgreSQL và Redis). Nếu không dùng Docker, hệ thống hỗ trợ fallback trực tiếp sang **SQLite**.
 
 ---
 
-## 🚀 Hướng Dẫn Cài Đặt & Khởi Chạy Dự Án
+## 🚀 Hướng Dẫn Cài Đặt & Khởi Chạy Chi Tiết
 
-### BƯỚC 1: Clone kho mã nguồn từ GitHub
+### BƯỚC 1: Clone kho mã nguồn
 
 ```bash
 git clone https://github.com/KhaiPham312/AI-Code-Mentor.git
@@ -66,35 +54,23 @@ cd AI-Code-Mentor
 
 ---
 
-### BƯỚC 2: Khởi chạy Cụm Hạ Tầng (PostgreSQL & Redis)
-
-Tại thư mục gốc dự án:
-
-```bash
-docker compose up -d
-```
-
-> Cả 2 container `ai_mentor_postgres` (Port 5432) và `ai_mentor_redis` (Port 6379) sẽ khởi động với volume lưu trữ dữ liệu bền vững.
-
----
-
-### BƯỚC 3: Thiết lập & Khởi chạy Backend (`ai-mentor-be`)
+### BƯỚC 2: Cấu hình và khởi chạy Backend (`ai-mentor-be`)
 
 1. **Di chuyển vào thư mục backend:**
    ```bash
    cd ai-mentor-be
    ```
 
-2. **Khởi tạo và kích hoạt môi trường ảo (Virtualenv):**
-   - Trên **Linux / macOS**:
+2. **Tạo và kích hoạt môi trường ảo Python (Virtual Environment):**
+   - **Trên Windows (PowerShell / Command Prompt):**
+     ```powershell
+     python -m venv venv
+     venv\Scripts\activate
+     ```
+   - **Trên Linux / macOS:**
      ```bash
      python3 -m venv venv
      source venv/bin/activate
-     ```
-   - Trên **Windows** (PowerShell / Command Prompt):
-     ```cmd
-     python -m venv venv
-     venv\Scripts\activate
      ```
 
 3. **Cài đặt dependencies:**
@@ -104,54 +80,86 @@ docker compose up -d
 
 4. **Tạo file cấu hình môi trường `.env`:**
    ```bash
+   # Windows (CMD / PowerShell):
+   copy .env.example .env
+
+   # Linux / macOS:
    cp .env.example .env
    ```
-   *(File `.env.example` đã cấu hình sẵn kết nối tới PostgreSQL và Redis container. Bạn chỉ cần cập nhật `GEMINI_API_KEY` của mình vào `.env`).*
 
-5. **Khởi tạo bảng dữ liệu và nạp dữ liệu mẫu ban đầu:**
+   > 💡 **Lưu ý chọn Cơ sở dữ liệu trong file `.env`:**
+   > - **Cách 1: Dùng Docker (Khuyến nghị)**: Khởi chạy PostgreSQL và Redis bằng lệnh:
+   >   ```bash
+   >   docker compose up -d
+   >   ```
+   >   Giữ nguyên `DATABASE_URL` mặc định:
+   >   ```env
+   >   DATABASE_URL="postgresql+psycopg2://postgres:postgrespassword@localhost:5432/ai_mentor"
+   >   REDIS_URL="redis://localhost:6379/0"
+   >   USE_ASYNC_QUEUE=True
+   >   ```
+   > - **Cách 2: Chạy Local nhanh không cần Docker (Dùng SQLite)**:
+   >   Mở `.env` và đổi thành:
+   >   ```env
+   >   DATABASE_URL="sqlite:///./database/ai_mentor.db"
+   >   USE_ASYNC_QUEUE=False
+   >   ```
+   >
+   > *(Nếu muốn sử dụng mô hình AI Gemini thật, điền API key vào mục `GEMINI_API_KEY=""`. Nếu để trống, hệ thống sẽ tự động dùng bộ giả lập Socratic Mock AI)*.
+
+5. **Khởi tạo cơ sở dữ liệu và nạp dữ liệu mẫu (Seed Data):**
    ```bash
    python scripts/seed_data.py
    ```
 
-6. **Khởi chạy Web Server & Worker chấm bài:**
-   - **Terminal 1 - Khởi chạy Backend Web Server:**
-     - *Chế độ phát triển (Auto reload):*
-       ```bash
-       uvicorn app.main:app --reload --port 8000
-       ```
-     - *Chế độ tải cao (Gunicorn Multi-Worker):*
-       ```bash
-       ./start_server.sh
-       ```
-   - **Terminal 2 - Khởi chạy Celery Judge Worker (Chấm bài ngầm qua Redis):**
+6. **Khởi chạy Backend Server:**
+   - **Chế độ phát triển (Development):**
      ```bash
+     uvicorn app.main:app --reload --port 8000
+     ```
+   - **Chế độ tải cao Multi-Worker (Linux/macOS):**
+     ```bash
+     ./start_server.sh
+     ```
+   - **Chạy Celery Judge Worker (Nếu bật hàng đợi Redis `USE_ASYNC_QUEUE=True`):**
+     Mở thêm một terminal mới trong `ai-mentor-be/`:
+     ```bash
+     # Trên Linux / macOS:
      ./start_judge_worker.sh
+
+     # Hoặc chạy trực tiếp trên Windows / Linux:
+     celery -A app.core.celery_app worker --loglevel=info
      ```
 
-* Backend API: **`http://localhost:8000`**
-* Tài liệu Swagger UI tương tác: **`http://localhost:8000/docs`**
+   * **Backend API Base URL**: `http://localhost:8000/api/v1`
+   * **Swagger UI tương tác**: `http://localhost:8000/docs`
+   * **ReDoc**: `http://localhost:8000/redoc`
 
 ---
 
-### BƯỚC 4: Thiết lập & Khởi chạy Frontend (`ai-mentor-fe`)
+### BƯỚC 3: Cài đặt và khởi chạy Frontend (`ai-mentor-fe`)
 
-Mở một **Terminal mới** (giữ nguyên Backend và Worker đang chạy):
+Mở một cửa sổ **Terminal mới** từ thư mục gốc của dự án:
 
 1. **Di chuyển vào thư mục frontend:**
    ```bash
    cd ai-mentor-fe
    ```
 
-2. **Tạo file cấu hình môi trường `.env`:**
+2. **Cấu hình file môi trường `.env`:**
    ```bash
+   # Windows (CMD / PowerShell):
+   copy .env.example .env
+
+   # Linux / macOS:
    cp .env.example .env
    ```
-   *Cấu hình trỏ tới Backend API:*
+   *Nội dung trong `.env`:*
    ```env
    VITE_API_BASE_URL=http://localhost:8000/api/v1
    ```
 
-3. **Cài đặt thư viện dependencies:**
+3. **Cài đặt các gói thư viện (npm packages):**
    ```bash
    npm install
    ```
@@ -160,50 +168,32 @@ Mở một **Terminal mới** (giữ nguyên Backend và Worker đang chạy):
    ```bash
    npm run dev
    ```
-   * Mở trình duyệt truy cập: **`http://localhost:5173`**
+   * Mở trình duyệt truy cập: **`http://localhost:5173`** (hoặc port được hiển thị trên terminal).
 
 ---
 
-## 🔑 Tài Khoản Đăng Nhập Mẫu (Seed Data)
+## 🔑 Tài Khoản Đăng Nhập Mẫu (Seed Accounts)
 
-Hệ thống đã có sẵn 3 tài khoản mặc định đại diện cho 3 vai trò:
+Hệ thống cung cấp sẵn các tài khoản mẫu tương ứng 3 vai trò phân quyền:
 
-| Vai trò | Tên đăng nhập | Email | Mật khẩu | Chức năng chính |
+| Vai trò | Tên đăng nhập | Email | Mật khẩu mặc định | Quyền hạn chính |
 | :--- | :--- | :--- | :--- | :--- |
-| 🎓 **Học sinh (Student)** | `student` | `student@hnue.edu.vn` | `123456` | Web IDE, Nộp bài, Hỏi đáp Socratic AI |
-| 👨‍🏫 **Giảng viên (Teacher)** | `teacher` | `teacher@hnue.edu.vn` | `123456` | Quản lý lớp, quản lý bài tập, theo dõi kết quả học tập |
-| 🛡️ **Quản trị viên (Admin)** | `admin` | `admin@hnue.edu.vn` | `123456` | Quản lý người dùng, nhật ký Sandbox, điều chỉnh tham số AI |
+| **Học sinh (Student)** | `student` | `student@hnue.edu.vn` | `123456` | Làm bài tập, chạy test mẫu (Web IDE), nộp bài, Chat gợi ý cùng AI Mentor |
+| **Giáo viên (Teacher)** | `teacher` | `teacher@hnue.edu.vn` | `123456` | Quản lý lớp học, ngân hàng bài tập, thống kê nộp bài & tiến độ học viên |
+| **Quản trị viên (Admin)** | `admin` | `admin@hnue.edu.vn` | `123456` | Quản trị người dùng, cấu hình Sandbox & LLM, xem audit logs hệ thống |
 
-> *Bạn cũng có thể bấm nút **"Đăng ký"** tại trang Login để tạo tài khoản mới.*
-
----
-
-## 💡 Luồng Trải Nghiệm Chính
-
-1. **Đăng nhập:** Truy cập `http://localhost:5173` và đăng nhập bằng tài khoản `student` (hoặc `teacher`, `admin`).
-2. **Khám phá Bài tập:** Chọn các bài tập thuật toán từ danh mục trên Dashboard.
-3. **Lập trình trên Web IDE (`StudentWorkspace`):**
-   - Viết mã nguồn với hỗ trợ gợi ý cú pháp Monaco Editor.
-   - Bấm **Run Code** để kiểm tra nhanh trên các test cases ví dụ.
-   - Bấm **Submit** để đưa vào hàng đợi chấm ngầm toàn bộ test cases (bao gồm test ẩn).
-4. **Tương tác cùng AI Code Mentor (`FloatingAIMentorChat`):**
-   - Đặt câu hỏi trực tiếp hoặc sử dụng các hành động nhanh: *"Giải thích lỗi"*, *"Gợi ý bước tiếp theo"*, *"Phân tích độ phức tạp"*, *"Đề xuất test cases biên"*.
-   - AI sẽ hướng dẫn tư duy sư phạm giải thuật mà không tiết lộ đáp án.
+> *Mẹo: Bạn cũng có thể bấm nút **"Đăng ký"** ngay trên giao diện đăng nhập để tạo tài khoản mới.*
 
 ---
 
-## 🧪 Kiểm Thử Hệ Thống (Automated Tests)
+## 💡 Luồng Trải Nghiệm & Tính Năng Nổi Bật
 
-Chạy bộ kiểm thử tự động của Backend:
-
-```bash
-cd ai-mentor-be
-pytest tests -q
-```
-*(Bao gồm kiểm thử API Auth, Exercises, Submission Queue, và AI Mentor Chat Endpoint).*
-
----
-
-## 📄 Bản Quyền & Giấy Phép
-
-Dự án được phát triển phục vụ mục đích nghiên cứu, học tập và ứng dụng AI vào đổi mới phương pháp giảng dạy lập trình tại các cơ sở đào tạo đại học.
+1. **Xác thực & Điều hướng mượt mà:**
+   - Hệ thống tự động lưu token và đồng bộ URL trạng thái (`/workspace/:id`, `/teacher`, `/admin`, `/submissions`, `/settings`).
+2. **Không gian làm bài Web IDE (`StudentWorkspace`):**
+   - Trình soạn thảo Monaco Editor hỗ trợ đa ngôn ngữ (Python, C++, Java, JS,...).
+   - Tích hợp **Run Code**: Chạy thử test case mẫu với sandbox bảo mật, phát hiện lỗi biên dịch/thời gian chạy.
+   - Nút **Submit**: Chấm toàn bộ test case (kể cả test case ẩn) theo cơ chế đồng bộ hoặc hàng đợi bất đồng bộ (Celery).
+3. **Trợ lý AI Mentor gợi mở (Socratic Method):**
+   - Hướng dẫn tư duy từng bước, phân tích nguyên nhân lỗi, gợi ý trường hợp biên (edge cases) và độ phức tạp thuật toán qua KaTeX ($O(N)$, $O(\log N)$).
+   - Không đưa ra đáp án trực tiếp nhằm rèn luyện tư duy tự giải quyết vấn đề cho sinh viên.
