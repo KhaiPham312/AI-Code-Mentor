@@ -105,13 +105,15 @@ export function App() {
     return 'dark';
   });
 
-  // Sync theme class on HTML element
+  // Sync theme class and color-scheme on HTML element
   useEffect(() => {
     const root = document.documentElement;
     if (currentTheme === 'dark') {
       root.classList.add('dark');
+      root.style.colorScheme = 'dark';
     } else {
       root.classList.remove('dark');
+      root.style.colorScheme = 'light';
     }
     try {
       localStorage.setItem('ai_mentor_theme', currentTheme);
@@ -341,6 +343,8 @@ export function App() {
         onLoginSuccess={handleLoginSuccess}
         currentLang={currentLang}
         onLanguageChange={handleLanguageChange}
+        currentTheme={currentTheme}
+        onThemeToggle={handleThemeToggle}
       />
     );
   }

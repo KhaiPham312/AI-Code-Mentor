@@ -60,6 +60,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   }, [initialIdentifier]);
 
   const registerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const submitSeqRef = useRef<number>(0);
 
   useEffect(() => {
     return () => {
@@ -94,6 +95,12 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   };
 
   const switchMode = (mode: 'login' | 'register') => {
+    submitSeqRef.current += 1;
+    if (registerTimerRef.current) {
+      clearTimeout(registerTimerRef.current);
+      registerTimerRef.current = null;
+    }
+    setIsLoading(false);
     setAuthMode(mode);
     setFieldErrors({});
     setGeneralError(null);
@@ -169,6 +176,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
 
     if (!validate()) return;
 
+    const currentSeq = ++submitSeqRef.current;
     setIsLoading(true);
 
     try {
@@ -188,6 +196,8 @@ export const LoginForm: React.FC<LoginFormProps> = ({
           console.warn('Backend register failed, trying mock fallback:', beErr);
           result = await mockRegister(fullName, email, password, 'student');
         }
+
+        if (submitSeqRef.current !== currentSeq) return;
 
         // Show self-dismissing success toast
         setToastSuccess(
@@ -219,9 +229,11 @@ export const LoginForm: React.FC<LoginFormProps> = ({
           loginResult = await mockLogin(loginIdentifier, password);
         }
 
+        if (submitSeqRef.current !== currentSeq) return;
         onLoginSuccess(loginResult.user, loginResult.token);
       }
     } catch (err: unknown) {
+      if (submitSeqRef.current !== currentSeq) return;
       if (err instanceof ApiError && (err.status === 401 || err.status === 400)) {
         setGeneralError(
           err.message && err.message !== 'INVALID_CREDENTIALS' && err.message.length > 3
@@ -248,14 +260,14 @@ export const LoginForm: React.FC<LoginFormProps> = ({
         <div className="w-8 h-8 rounded-md bg-[#1BA94C] flex items-center justify-center font-bold text-white shadow-sm">
           <span className="font-mono text-lg font-extrabold select-none">H</span>
         </div>
-        <span className="text-xl font-bold tracking-tight text-slate-900 uppercase font-sans">
+        <span className="text-xl font-bold tracking-tight text-slate-900 dark:text-white uppercase font-sans">
           AI Code Mentor
         </span>
       </div>
 
       {/* HEADER SECTION (Top-aligned, HackerRank style) */}
       <div className={`select-none text-left ${authMode === 'register' ? 'mb-4' : 'mb-6'}`}>
-        <h2 className={`${authMode === 'register' ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'} font-bold text-slate-900 tracking-tight font-sans`}>
+        <h2 className={`${authMode === 'register' ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'} font-bold text-slate-900 dark:text-white tracking-tight font-sans`}>
           {authMode === 'login' ? t.loginWelcome : t.registerWelcome}
         </h2>
       </div>
@@ -265,7 +277,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
         <div
           role="alert"
           id="auth-general-error"
-          className="mb-2 p-2 bg-red-50 border-l-4 border-red-500 rounded-r-md flex items-start gap-2 text-red-700 text-xs animate-shake"
+          className="mb-2 p-2 bg-red-50 dark:bg-red-950/40 border-l-4 border-red-500 rounded-r-md flex items-start gap-2 text-red-700 dark:text-red-300 text-xs animate-shake"
         >
           <ExclamationCircleIcon className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
           <div className="font-medium leading-snug">{generalError}</div>
@@ -302,7 +314,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
             <div>
               <label
                 htmlFor="fullname-input"
-                className="block text-[11px] font-semibold text-slate-700 mb-0.5 select-none"
+                className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-0.5 select-none"
               >
                 {t.fullNameLabel} <span className="text-red-500">*</span>
               </label>
@@ -321,10 +333,10 @@ export const LoginForm: React.FC<LoginFormProps> = ({
                 aria-required="true"
                 aria-invalid={Boolean(fieldErrors.fullName)}
                 aria-describedby={fieldErrors.fullName ? 'fullname-error' : undefined}
-                className={`w-full h-9 px-3 bg-white border rounded-md text-sm text-slate-900 placeholder:text-slate-400 transition-all duration-150 focus:outline-none ${
+                className={`w-full h-9 px-3 bg-white dark:bg-slate-900 border rounded-md text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-all duration-150 focus:outline-none ${
                   fieldErrors.fullName
                     ? 'border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500/20'
-                    : 'border-slate-300 focus:border-[#1BA94C] focus:ring-1 focus:ring-[#1BA94C]/25'
+                    : 'border-slate-300 dark:border-slate-700 focus:border-[#1BA94C] focus:ring-1 focus:ring-[#1BA94C]/25'
                 }`}
               />
               {fieldErrors.fullName && (
@@ -339,7 +351,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
             <div>
               <label
                 htmlFor="email-input"
-                className="block text-[11px] font-semibold text-slate-700 mb-0.5 select-none"
+                className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-0.5 select-none"
               >
                 {t.emailLabel} <span className="text-red-500">*</span>
               </label>
@@ -358,10 +370,10 @@ export const LoginForm: React.FC<LoginFormProps> = ({
                 aria-required="true"
                 aria-invalid={Boolean(fieldErrors.email)}
                 aria-describedby={fieldErrors.email ? 'email-error' : undefined}
-                className={`w-full h-9 px-3 bg-white border rounded-md text-sm text-slate-900 placeholder:text-slate-400 transition-all duration-150 focus:outline-none ${
+                className={`w-full h-9 px-3 bg-white dark:bg-slate-900 border rounded-md text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-all duration-150 focus:outline-none ${
                   fieldErrors.email
                     ? 'border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500/20'
-                    : 'border-slate-300 focus:border-[#1BA94C] focus:ring-1 focus:ring-[#1BA94C]/25'
+                    : 'border-slate-300 dark:border-slate-700 focus:border-[#1BA94C] focus:ring-1 focus:ring-[#1BA94C]/25'
                 }`}
               />
               {fieldErrors.email && (
@@ -379,7 +391,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
           <div>
             <label
               htmlFor="login-identifier-input"
-              className="block text-xs font-semibold text-slate-700 mb-1.5 select-none"
+              className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 select-none"
             >
               {t.loginUsernameLabel} <span className="text-red-500">*</span>
             </label>
@@ -398,10 +410,10 @@ export const LoginForm: React.FC<LoginFormProps> = ({
               aria-required="true"
               aria-invalid={Boolean(fieldErrors.loginIdentifier)}
               aria-describedby={fieldErrors.loginIdentifier ? 'login-identifier-error' : undefined}
-              className={`w-full h-11 px-3.5 bg-white border rounded-md text-[15px] text-slate-900 placeholder:text-slate-400 transition-all duration-150 focus:outline-none ${
+              className={`w-full h-11 px-3.5 bg-white dark:bg-slate-900 border rounded-md text-[15px] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-all duration-150 focus:outline-none ${
                 fieldErrors.loginIdentifier
                   ? 'border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500/20'
-                  : 'border-slate-300 focus:border-[#1BA94C] focus:ring-1 focus:ring-[#1BA94C]/25'
+                  : 'border-slate-300 dark:border-slate-700 focus:border-[#1BA94C] focus:ring-1 focus:ring-[#1BA94C]/25'
               }`}
             />
             {fieldErrors.loginIdentifier && (
@@ -417,7 +429,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
         <div>
           <label
             htmlFor="password-input"
-            className={`block font-semibold text-slate-700 select-none ${
+            className={`block font-semibold text-slate-700 dark:text-slate-300 select-none ${
               authMode === 'register' ? 'text-[11px] mb-0.5' : 'text-xs mb-1'
             }`}
           >
@@ -439,10 +451,10 @@ export const LoginForm: React.FC<LoginFormProps> = ({
               aria-required="true"
               aria-invalid={Boolean(fieldErrors.password)}
               aria-describedby={fieldErrors.password ? 'password-error' : undefined}
-              className={`w-full ${authMode === 'register' ? 'h-9 text-sm' : 'h-11 text-[15px]'} pl-3.5 pr-11 bg-white border rounded-md text-slate-900 placeholder:text-slate-400 transition-all duration-150 focus:outline-none ${
+              className={`w-full ${authMode === 'register' ? 'h-9 text-sm' : 'h-11 text-[15px]'} pl-3.5 pr-11 bg-white dark:bg-slate-900 border rounded-md text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-all duration-150 focus:outline-none ${
                 fieldErrors.password
                   ? 'border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500/20'
-                  : 'border-slate-300 focus:border-[#1BA94C] focus:ring-1 focus:ring-[#1BA94C]/25'
+                  : 'border-slate-300 dark:border-slate-700 focus:border-[#1BA94C] focus:ring-1 focus:ring-[#1BA94C]/25'
               }`}
             />
             <button
@@ -469,7 +481,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
         {/* AUXILIARY ROW (LOGIN ONLY): REMEMBER ME & FORGOT PASSWORD */}
         {authMode === 'login' && (
           <div className="flex items-center justify-between pt-0.5 select-none">
-            <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-600 hover:text-slate-900 transition-colors">
+            <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
               <input
                 type="checkbox"
                 id="remember-me-checkbox"
@@ -503,7 +515,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
             <div>
               <label
                 htmlFor="confirm-password-input"
-                className="block text-[11px] font-semibold text-slate-700 mb-0.5 select-none"
+                className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-0.5 select-none"
               >
                 {t.confirmPasswordLabel} <span className="text-red-500">*</span>
               </label>
@@ -523,10 +535,10 @@ export const LoginForm: React.FC<LoginFormProps> = ({
                   aria-required="true"
                   aria-invalid={Boolean(fieldErrors.confirmPassword)}
                   aria-describedby={fieldErrors.confirmPassword ? 'confirm-password-error' : undefined}
-                  className={`w-full h-9 pl-3.5 pr-11 bg-white border rounded-md text-sm text-slate-900 placeholder:text-slate-400 transition-all duration-150 focus:outline-none ${
+                  className={`w-full h-9 pl-3.5 pr-11 bg-white dark:bg-slate-900 border rounded-md text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-all duration-150 focus:outline-none ${
                     fieldErrors.confirmPassword
                       ? 'border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500/20'
-                      : 'border-slate-300 focus:border-[#1BA94C] focus:ring-1 focus:ring-[#1BA94C]/25'
+                      : 'border-slate-300 dark:border-slate-700 focus:border-[#1BA94C] focus:ring-1 focus:ring-[#1BA94C]/25'
                   }`}
                 />
                 <button
@@ -571,7 +583,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
       </form>
 
       {/* FOOTER: TOGGLE AUTH MODES (HackerRank Clean Style) */}
-      <div className={`${authMode === 'register' ? 'mt-2.5 pt-1.5' : 'mt-5 pt-3.5'} border-t border-slate-100 text-center text-xs text-slate-600 select-none`}>
+      <div className={`${authMode === 'register' ? 'mt-2.5 pt-1.5' : 'mt-5 pt-3.5'} border-t border-slate-100 dark:border-slate-800 text-center text-xs text-slate-600 dark:text-slate-400 select-none`}>
         {authMode === 'login' ? (
           <>
             <span>{t.dontHaveAccount} </span>

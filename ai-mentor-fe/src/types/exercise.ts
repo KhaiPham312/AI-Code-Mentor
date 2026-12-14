@@ -66,6 +66,10 @@ export interface SubmissionRecord {
   totalTests: number;
   executionTimeMs: number;
   code: string;
+  results?: TestCaseResult[];
+  stdout?: string;
+  errorMessage?: string;
+  isOfflineEvaluator?: boolean;
   studentKey?: string;
   studentName?: string;
   studentEmail?: string;

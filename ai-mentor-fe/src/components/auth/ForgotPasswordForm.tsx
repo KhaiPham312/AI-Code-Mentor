@@ -68,14 +68,14 @@ export const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({
         <div className="w-8 h-8 rounded-md bg-[#16a34a] flex items-center justify-center font-bold text-white shadow-sm">
           <span className="font-mono text-lg font-extrabold select-none">H</span>
         </div>
-        <span className="text-xl font-bold tracking-tight text-slate-900 uppercase font-sans">
+        <span className="text-xl font-bold tracking-tight text-slate-900 dark:text-white uppercase font-sans">
           AI Code Mentor
         </span>
       </div>
 
       {/* HEADER SECTION (HackerRank Clean Typography) */}
       <div className="select-none text-left mb-5">
-        <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight font-sans">
+        <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight font-sans">
           {t.forgotTitle}
         </h2>
       </div>
@@ -111,7 +111,7 @@ export const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({
         <div>
           <label
             htmlFor="forgot-identifier-input"
-            className="block text-xs font-semibold text-slate-700 mb-1.5 select-none"
+            className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 select-none"
           >
             {t.forgotInputLabel}
           </label>
@@ -128,7 +128,7 @@ export const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({
             placeholder={t.forgotInputPlaceholder}
             required
             aria-required="true"
-            className="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-md text-[15px] text-slate-900 placeholder:text-slate-400 transition-all duration-150 focus:outline-none focus:border-[#16a34a] focus:ring-1 focus:ring-[#16a34a]/25"
+            className="w-full h-11 px-3.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md text-[15px] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-all duration-150 focus:outline-none focus:border-[#16a34a] focus:ring-1 focus:ring-[#16a34a]/25"
           />
         </div>
 
@@ -152,7 +152,7 @@ export const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({
       </form>
 
       {/* FOOTER: BACK TO LOGIN */}
-      <div className="mt-6 pt-4 border-t border-slate-100 text-center text-xs text-slate-600 select-none">
+      <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 text-center text-xs text-slate-600 dark:text-slate-400 select-none">
         <span>{t.forgotBackTo}</span>
         <button
           type="button"

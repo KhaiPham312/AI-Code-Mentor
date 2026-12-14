@@ -138,7 +138,12 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
   const [isRunning, setIsRunning] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [executionResult, setExecutionResult] = useState<ExecutionResult | null>(null);
-  const [submitSuccessNotice, setSubmitSuccessNotice] = useState<string | null>(null);
+  const [submitNotice, setSubmitNotice] = useState<{
+    passed: boolean;
+    passedTests: number;
+    totalTests: number;
+    score: number;
+  } | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   // 3. 2-Pane Resizable Layout States (Standard HackerRank)
@@ -263,7 +268,9 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
   const handleRunCode = async () => {
     if (isRunning || isSubmitting) return;
     setIsRunning(true);
-    setSubmitSuccessNotice(null);
+    setSubmitNotice(null);
+
+    const activeLang = currentLanguageOption?.monacoLang || currentExercise.language || 'python';
 
     try {
       let result: ExecutionResult;
@@ -271,11 +278,14 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
         result = await executeStudentCode(
           currentExercise.id,
           code,
-          currentExercise.language || 'python'
+          activeLang,
+          undefined,
+          currentLang
         );
       } catch (beErr) {
         console.warn('Backend run failed, fallback to mock runner:', beErr);
         result = await runStudentCode(currentExercise, code);
+        result.isOfflineEvaluator = true;
       }
       setExecutionResult(result);
     } catch {
@@ -296,7 +306,9 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
   const handleSubmitCode = async () => {
     if (isRunning || isSubmitting) return;
     setIsSubmitting(true);
-    setSubmitSuccessNotice(null);
+    setSubmitNotice(null);
+
+    const activeLang = currentLanguageOption?.monacoLang || currentExercise.language || 'python';
 
     try {
       let subRecord: SubmissionRecord;
@@ -304,16 +316,19 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
         subRecord = await submitStudentCodeBackend(
           currentExercise.id,
           code,
-          currentExercise.language || 'python'
+          activeLang,
+          undefined,
+          currentLang
         );
       } catch (beErr) {
         console.warn('Backend submit failed, fallback to mock submit:', beErr);
         subRecord = await submitStudentCode(currentExercise, code, user);
+        subRecord.isOfflineEvaluator = true;
       }
 
       // Refresh submissions list
       try {
-        const beSubs = await fetchSubmissionsForExercise(currentExercise.id);
+        const beSubs = await fetchSubmissionsForExercise(currentExercise.id, currentLang);
         if (beSubs.length > 0) setSubmissions(beSubs);
         else setSubmissions(getSubmissionsForExercise(currentExercise.id, userKey));
       } catch {
@@ -321,25 +336,42 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
       }
 
       const isAllPassed = subRecord.status === 'passed';
+      const resolvedResults =
+        subRecord.results !== undefined
+          ? subRecord.results
+          : currentExercise.sampleTestCases.map((tc, idx) => {
+              const passed = isAllPassed || idx < subRecord.passedTests;
+              return {
+                testCaseId: tc.id,
+                input: tc.input,
+                expectedOutput: tc.expectedOutput,
+                actualOutput: passed
+                  ? tc.expectedOutput
+                  : currentLang === 'eng'
+                  ? 'Output did not match expected result'
+                  : 'Kết quả không khớp kỳ vọng',
+                passed,
+                executionTimeMs: 14 + idx * 5,
+              };
+            });
+
       setExecutionResult({
         status: subRecord.status,
         executionTimeMs: subRecord.executionTimeMs,
         passedTests: subRecord.passedTests,
         totalTests: subRecord.totalTests,
-        results: currentExercise.sampleTestCases.map((tc, idx) => ({
-          testCaseId: tc.id,
-          input: tc.input,
-          expectedOutput: tc.expectedOutput,
-          actualOutput: tc.expectedOutput,
-          passed: isAllPassed || idx < subRecord.passedTests,
-          executionTimeMs: 14 + idx * 5,
-        })),
-        stdout: `[SUBMISSION SCORING] ${subRecord.passedTests}/${subRecord.totalTests} test cases passed. Status: ${subRecord.status.toUpperCase()}`,
+        results: resolvedResults,
+        errorMessage: subRecord.errorMessage,
+        stdout:
+          subRecord.stdout ||
+          `[SUBMISSION SCORING] ${subRecord.passedTests}/${subRecord.totalTests} test cases passed. Status: ${subRecord.status.toUpperCase()}`,
+        isOfflineEvaluator: subRecord.isOfflineEvaluator,
       });
 
-      const finalScore = isAllPassed ? 10 : Math.round((subRecord.passedTests / subRecord.totalTests) * 10);
+      const finalScore = isAllPassed ? 10 : Math.round((subRecord.passedTests / Math.max(1, subRecord.totalTests)) * 10);
       const studentIdStr = user.studentId ? String(user.studentId) : user.id ? String(user.id) : undefined;
       const cleanStudentName = user.name ? user.name.replace(/\s*\([^)]*\)/g, '').trim() : t.studentDefaultName;
+      const submittedAtISO = subRecord.submittedAtISO || new Date().toISOString();
 
       saveUserSubmission(userKey, {
         id: subRecord.id,
@@ -347,7 +379,9 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
         exerciseTitle: currentExercise.title,
         category: currentExercise.category,
         submittedAt: subRecord.submittedAt,
+        submittedAtISO,
         status: subRecord.status,
+        verdict: subRecord.verdict,
         passedTests: subRecord.passedTests,
         totalTests: subRecord.totalTests,
         executionTimeMs: subRecord.executionTimeMs,
@@ -378,8 +412,10 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             memoryMb: 14.1,
             language: currentLanguageOption?.label || currentExercise.language || 'Python 3',
             timeAgo: t.justNow,
+            submittedAtISO,
             submittedCode: code,
             status: subRecord.status,
+            verdict: subRecord.verdict,
             passedTests: subRecord.passedTests,
             totalTests: subRecord.totalTests,
           })
@@ -396,16 +432,19 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
         } catch {
           // ignore
         }
-        setSubmitSuccessNotice(
-          t.submitSuccessToast(
-            currentLang === 'eng' && currentExercise.titleEn ? currentExercise.titleEn : currentExercise.title,
-            currentExercise.score || 100
-          )
-        );
+        setSubmitNotice({
+          passed: true,
+          passedTests: subRecord.passedTests,
+          totalTests: subRecord.totalTests,
+          score: currentExercise.score || 100,
+        });
       } else {
-        setSubmitSuccessNotice(
-          t.submitResultPartial(subRecord.passedTests, subRecord.totalTests)
-        );
+        setSubmitNotice({
+          passed: false,
+          passedTests: subRecord.passedTests,
+          totalTests: subRecord.totalTests,
+          score: currentExercise.score || 100,
+        });
       }
     } catch {
       setExecutionResult({
@@ -516,14 +555,28 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
     return currentLang === 'vie' ? course.vie : course.eng;
   }, [activeTrackId, currentLang]);
 
+  const isDark = currentTheme === 'dark';
+
+  const submitNoticeText = submitNotice
+    ? submitNotice.passed
+      ? t.submitSuccessToast(localizedExercise.title, submitNotice.score)
+      : t.submitResultPartial(submitNotice.passedTests, submitNotice.totalTests)
+    : null;
+
   return (
     <div
       className={`h-screen w-screen flex flex-col overflow-hidden select-none antialiased ${
-        currentTheme === 'dark' ? 'dark bg-[#0e141e] text-slate-100' : 'bg-slate-50 text-neutral-900'
+        isDark ? 'dark bg-[#0e141e] text-slate-100' : 'bg-slate-50 text-slate-900'
       }`}
     >
       {/* ================= 1. HACKERRANK 1:1 SITE HEADER (TINH GỌN) ================= */}
-      <header className="h-14 bg-white dark:bg-[#161b22] border-b border-slate-200 dark:border-slate-800 px-3 sm:px-5 flex items-center justify-between z-20 shrink-0 text-slate-900 dark:text-white transition-colors">
+      <header
+        className={`h-14 border-b px-3 sm:px-5 flex items-center justify-between z-20 shrink-0 transition-colors ${
+          isDark
+            ? 'bg-[#161b22] border-slate-800 text-white'
+            : 'bg-white border-slate-200 text-slate-900'
+        }`}
+      >
         {/* LEFT: Logo + Breadcrumbs (AI CODE MENTOR | Prepare > Track > Problem) */}
         <div className="flex items-center space-x-2.5 sm:space-x-3 min-w-0">
           {/* Logo */}
@@ -535,34 +588,48 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             <div className="w-8 h-8 rounded bg-[#1BA94C] flex items-center justify-center font-bold text-white shadow-sm flex-shrink-0">
               <span className="font-mono text-lg font-extrabold tracking-tighter">H</span>
             </div>
-            <span className="hidden lg:inline text-xs font-bold tracking-tight text-slate-900 dark:text-white uppercase font-sans">
+            <span
+              className={`hidden lg:inline text-xs font-bold tracking-tight uppercase font-sans ${
+                isDark ? 'text-white' : 'text-slate-900'
+              }`}
+            >
               AI Code Mentor
             </span>
           </div>
 
-          <div className="h-4 w-px bg-slate-200 dark:bg-slate-700 hidden sm:block flex-shrink-0" />
+          <div className={`h-4 w-px hidden sm:block flex-shrink-0 ${isDark ? 'bg-slate-700' : 'bg-slate-200'}`} />
 
           {/* Clean Breadcrumb Navigation: AI CODE MENTOR | Prepare > [Topic] > [Problem] */}
           <nav
             aria-label="Breadcrumb"
-            className="flex items-center space-x-1.5 text-xs text-slate-600 dark:text-slate-400 truncate"
+            className={`flex items-center space-x-1.5 text-xs truncate ${
+              isDark ? 'text-slate-400' : 'text-slate-600'
+            }`}
           >
             <span
               onClick={() => onBackToDashboard()}
-              className="hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer font-semibold transition-colors"
+              className={`cursor-pointer font-semibold transition-colors ${
+                isDark ? 'hover:text-emerald-400' : 'hover:text-emerald-600'
+              }`}
             >
               {t.prepare}
             </span>
             <span>&gt;</span>
             <span
               onClick={() => onBackToDashboard(activeTrackId)}
-              className="hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer font-medium transition-colors truncate max-w-[140px] sm:max-w-[200px]"
+              className={`cursor-pointer font-medium transition-colors truncate max-w-[140px] sm:max-w-[200px] ${
+                isDark ? 'hover:text-emerald-400' : 'hover:text-emerald-600'
+              }`}
               title={currentLang === 'vie' ? `Xem khóa học: ${courseDisplayName}` : `View course: ${courseDisplayName}`}
             >
               {courseDisplayName}
             </span>
             <span>&gt;</span>
-            <span className="text-slate-950 dark:text-slate-100 font-bold truncate max-w-[160px] sm:max-w-[280px] lg:max-w-[360px]">
+            <span
+              className={`font-bold truncate max-w-[160px] sm:max-w-[280px] lg:max-w-[360px] ${
+                isDark ? 'text-slate-100' : 'text-slate-950'
+              }`}
+            >
               {localizedExercise.title}
             </span>
           </nav>
@@ -576,10 +643,14 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             onClick={handleRunCode}
             disabled={isRunning || isSubmitting}
             title={t.runCodeTooltip}
-            className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-[#21262d] dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-600/80 text-xs font-semibold transition active:scale-95 disabled:opacity-50"
+            className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg border text-xs font-semibold transition active:scale-95 disabled:opacity-50 ${
+              isDark
+                ? 'bg-[#21262d] hover:bg-slate-700 text-slate-200 border-slate-600/80'
+                : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300'
+            }`}
           >
             <Play
-              className={`w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 fill-emerald-600 dark:fill-emerald-400 ${
+              className={`w-3.5 h-3.5 ${isDark ? 'text-emerald-400 fill-emerald-400' : 'text-emerald-600 fill-emerald-600'} ${
                 isRunning ? 'animate-spin' : ''
               }`}
             />
@@ -598,14 +669,18 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             <span>{isSubmitting ? t.scoring : t.submitCode}</span>
           </button>
 
-          <div className="h-5 w-px bg-slate-200 dark:bg-slate-800" />
+          <div className={`h-5 w-px ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`} />
 
           {/* Language Switcher Pill (VIE | ENG) */}
           {onLanguageChange && (
             <div
               role="group"
               aria-label="Language Selector"
-              className="inline-flex items-center p-0.5 rounded-full bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-[11px] font-semibold"
+              className={`inline-flex items-center p-0.5 rounded-full border text-[11px] font-semibold ${
+                isDark
+                  ? 'bg-slate-800/80 border-slate-700/80'
+                  : 'bg-slate-100 border-slate-200'
+              }`}
             >
               <button
                 type="button"
@@ -613,7 +688,9 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 className={`px-2 py-0.5 rounded-full transition-all duration-150 ${
                   currentLang === 'vie'
                     ? 'bg-[#1BA94C] text-white shadow-sm font-bold'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    : isDark
+                    ? 'text-slate-400 hover:text-white'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 VIE
@@ -624,7 +701,9 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 className={`px-2 py-0.5 rounded-full transition-all duration-150 ${
                   currentLang === 'eng'
                     ? 'bg-[#1BA94C] text-white shadow-sm font-bold'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    : isDark
+                    ? 'text-slate-400 hover:text-white'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 ENG
@@ -637,10 +716,14 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             <button
               type="button"
               onClick={onThemeToggle}
-              title={currentTheme === 'dark' ? t.themeToggleToLight : t.themeToggleToDark}
-              className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              title={isDark ? t.themeToggleToLight : t.themeToggleToDark}
+              className={`p-1.5 rounded-lg transition-colors ${
+                isDark
+                  ? 'text-slate-400 hover:text-white hover:bg-slate-800'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}
             >
-              {currentTheme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-700" />}
+              {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-700" />}
             </button>
           )}
 
@@ -649,7 +732,11 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             type="button"
             onClick={toggleFullscreen}
             title={isFullscreen ? t.exitFullscreen : t.fullscreen}
-            className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className={`p-1.5 rounded-lg transition-colors ${
+              isDark
+                ? 'text-slate-400 hover:text-white hover:bg-slate-800'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </button>
@@ -659,24 +746,50 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             type="button"
             onClick={() => onBackToDashboard()}
             title={t.backToDashboard}
-            className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className={`p-1.5 rounded-lg transition-colors ${
+              isDark
+                ? 'text-slate-400 hover:text-white hover:bg-slate-800'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
         </div>
       </header>
 
-      {/* Submission Success Notice Banner */}
-      {submitSuccessNotice && (
-        <div className="px-4 py-2 bg-gradient-to-r from-emerald-950 via-slate-900 to-slate-900 border-b border-emerald-800 text-xs text-emerald-300 flex items-center justify-between shrink-0">
+      {/* Submission Notice Banner */}
+      {submitNoticeText && (
+        <div
+          className={`px-4 py-2 border-b text-xs flex items-center justify-between shrink-0 ${
+            submitNotice?.passed
+              ? isDark
+                ? 'bg-gradient-to-r from-emerald-950 via-slate-900 to-slate-900 border-emerald-800 text-emerald-300'
+                : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+              : isDark
+              ? 'bg-amber-950/50 border-amber-800/80 text-amber-300'
+              : 'bg-amber-50 border-amber-200 text-amber-900'
+          }`}
+        >
           <div className="flex items-center space-x-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            <span>{submitSuccessNotice}</span>
+            <CheckCircle2
+              className={`w-4 h-4 ${
+                submitNotice?.passed
+                  ? isDark
+                    ? 'text-emerald-400'
+                    : 'text-emerald-600'
+                  : isDark
+                  ? 'text-amber-400'
+                  : 'text-amber-600'
+              }`}
+            />
+            <span className="font-medium">{submitNoticeText}</span>
           </div>
           <button
             type="button"
-            onClick={() => setSubmitSuccessNotice(null)}
-            className="text-slate-400 hover:text-white font-mono text-xs"
+            onClick={() => setSubmitNotice(null)}
+            className={`font-mono text-xs ${
+              isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+            }`}
           >
             ✕
           </button>

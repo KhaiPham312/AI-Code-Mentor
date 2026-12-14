@@ -176,6 +176,30 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     }
   };
 
+  const backLabel =
+    user.role === 'teacher'
+      ? currentLang === 'vie'
+        ? 'Quay lại Cổng Giảng viên'
+        : 'Back to Teacher Portal'
+      : user.role === 'admin'
+      ? currentLang === 'vie'
+        ? 'Quay lại Cổng Quản trị'
+        : 'Back to Admin Portal'
+      : currentLang === 'vie'
+      ? 'Quay lại Luyện tập'
+      : 'Back to Practice';
+
+  const avatarInitials =
+    (displayName || user.name || '')
+      .replace(/\s*\([^)]*\)/g, '')
+      .trim()
+      .split(' ')
+      .filter(Boolean)
+      .slice(-2)
+      .map((w) => w[0])
+      .join('')
+      .toUpperCase() || 'U';
+
   return (
     <div className="min-h-screen flex flex-col bg-white dark:bg-[#0e141e] text-gray-900 dark:text-white transition-colors duration-200 antialiased">
       {/* 1. TOP HEADER / BREADCRUMBS */}
@@ -187,7 +211,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-800 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:text-emerald-600 dark:hover:text-[#00EA64] hover:bg-gray-100 dark:hover:bg-slate-800/60 transition"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>{currentLang === 'vie' ? 'Quay lại Luyện tập' : 'Back to Practice'}</span>
+            <span>{backLabel}</span>
           </button>
 
           <div className="h-4 w-px bg-gray-300 dark:bg-gray-700 hidden sm:block" />
@@ -261,7 +285,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               {avatarUrl ? (
                 <img src={avatarUrl} alt={displayName} className="w-full h-full object-cover" />
               ) : (
-                displayName.charAt(0)
+                avatarInitials
               )}
             </div>
             <span className="text-xs font-semibold text-gray-700 dark:text-gray-300 hidden md:inline">
@@ -282,7 +306,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 {avatarUrl ? (
                   <img src={avatarUrl} alt={displayName} className="w-full h-full object-cover" />
                 ) : (
-                  displayName.charAt(0)
+                  avatarInitials
                 )}
               </div>
               <div className="min-w-0">
@@ -331,7 +355,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 }`}
               >
                 <Palette className="w-4 h-4 flex-shrink-0" />
-                <span>{currentLang === 'vie' ? 'Giao diện (Appearance)' : 'Appearance'}</span>
+                <span>{currentLang === 'vie' ? 'Giao diện' : 'Appearance'}</span>
               </button>
             </nav>
           </aside>
@@ -369,7 +393,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                         {avatarUrl ? (
                           <img src={avatarUrl} alt={displayName} className="w-full h-full object-cover" />
                         ) : (
-                          displayName.charAt(0)
+                          avatarInitials
                         )}
                       </div>
                       <label className="absolute inset-0 rounded-full bg-black/40 text-white flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity">
@@ -415,7 +439,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   {/* Name Input */}
                   <div>
                     <label className="block text-xs font-bold text-gray-900 dark:text-white mb-2">
-                      {currentLang === 'vie' ? 'Họ và tên (Name)' : 'Full Name'}
+                      {currentLang === 'vie' ? 'Họ và tên' : 'Full Name'}
                     </label>
                     <input
                       type="text"
@@ -443,7 +467,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   {/* Username Input */}
                   <div>
                     <label className="block text-xs font-bold text-gray-900 dark:text-white mb-2">
-                      {currentLang === 'vie' ? 'Tên đăng nhập (Username)' : 'Username'}
+                      {currentLang === 'vie' ? 'Tên đăng nhập' : 'Username'}
                     </label>
                     <div className="relative max-w-lg">
                       <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 font-mono text-xs">
@@ -462,7 +486,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   {/* Bio Textarea */}
                   <div>
                     <label className="block text-xs font-bold text-gray-900 dark:text-white mb-2">
-                      {currentLang === 'vie' ? 'Giới thiệu ngắn (Bio)' : 'Bio'}
+                      {currentLang === 'vie' ? 'Giới thiệu ngắn' : 'Bio'}
                     </label>
                     <textarea
                       rows={4}
@@ -560,7 +584,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   {/* Current Password */}
                   <div>
                     <label className="block text-xs font-bold text-gray-900 dark:text-white mb-2">
-                      {currentLang === 'vie' ? 'Mật khẩu hiện tại (Old password)' : 'Current Password'}
+                      {currentLang === 'vie' ? 'Mật khẩu hiện tại' : 'Current Password'}
                     </label>
                     <div className="relative">
                       <input
@@ -583,7 +607,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   {/* New Password */}
                   <div>
                     <label className="block text-xs font-bold text-gray-900 dark:text-white mb-2">
-                      {currentLang === 'vie' ? 'Mật khẩu mới (New password)' : 'New Password'}
+                      {currentLang === 'vie' ? 'Mật khẩu mới' : 'New Password'}
                     </label>
                     <div className="relative">
                       <input

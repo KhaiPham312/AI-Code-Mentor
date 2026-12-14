@@ -7,6 +7,10 @@
 :root {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
   letter-spacing: -0.011em;
+  color-scheme: light;
+}
+
+.dark {
   color-scheme: dark;
 }
 

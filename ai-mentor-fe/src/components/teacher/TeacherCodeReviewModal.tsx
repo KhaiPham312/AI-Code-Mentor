@@ -54,6 +54,18 @@ export const TeacherCodeReviewModal: React.FC<TeacherCodeReviewModalProps> = ({
 
   const codeLines = submission.submittedCode.split('\n');
 
+  const getSubmissionFilename = (lang?: string): string => {
+    const low = (lang || '').toLowerCase();
+    if (low.includes('c++') || low.includes('cpp')) return 'solution.cpp';
+    if (low === 'c' || low.startsWith('c ') || low.startsWith('c(')) return 'solution.c';
+    if (low.includes('java') && !low.includes('javascript')) return 'Solution.java';
+    if (low.includes('sql') || low.includes('postgres') || low.includes('mysql')) return 'query.sql';
+    if (low.includes('javascript') || low.includes('node') || low === 'js') return 'solution.js';
+    if (low.includes('bash') || low.includes('shell')) return 'solution.sh';
+    return 'solution.py';
+  };
+  const displayFilename = getSubmissionFilename(submission.language);
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
       {/* Backdrop */}
@@ -197,7 +209,7 @@ export const TeacherCodeReviewModal: React.FC<TeacherCodeReviewModalProps> = ({
                 <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80" />
                 <span className="w-2.5 h-2.5 rounded-full bg-amber-500/80" />
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/80" />
-                <span className="pl-2 font-medium">solution.py</span>
+                <span className="pl-2 font-medium font-mono">{displayFilename}</span>
               </div>
 
               <button

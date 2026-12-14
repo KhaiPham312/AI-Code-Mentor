@@ -604,6 +604,7 @@ export async function submitStudentCodeBackend(
       totalTests: data.total_tests,
       executionTimeMs: data.execution_time_ms,
       code: data.source_code || code,
+      isOfflineEvaluator: false,
     };
   } catch (err) {
     console.warn(`[Submit] Lỗi khi nộp bài #${exerciseId} lên Backend:`, err);
@@ -634,6 +635,10 @@ export async function submitStudentCodeBackend(
       totalTests: localResult.totalTests,
       executionTimeMs: localResult.executionTimeMs,
       code: code,
+      results: localResult.results,
+      stdout: localResult.stdout,
+      errorMessage: localResult.errorMessage,
+      isOfflineEvaluator: true,
     };
   }
 }
