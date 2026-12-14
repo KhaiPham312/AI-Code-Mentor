@@ -68,6 +68,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   // Modals state
   const [isCreateUserOpen, setIsCreateUserOpen] = useState(false);
   const [selectedIncident, setSelectedIncident] = useState<SecurityIncident | null>(null);
+  const [resetPasswordTarget, setResetPasswordTarget] = useState<AdminUserItem | null>(null);
+  const [resetPasswordValue, setResetPasswordValue] = useState('123456');
+  const [deleteUserTarget, setDeleteUserTarget] = useState<AdminUserItem | null>(null);
+  const [createUserError, setCreateUserError] = useState<string | null>(null);
 
   // Create User Form
   const [newUserData, setNewUserData] = useState({
@@ -190,62 +194,70 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }
   };
 
-  const handleResetPassword = async (targetUser: AdminUserItem) => {
-    const confirmMsg = isVie
-      ? `Bạn có chắc muốn đặt lại mật khẩu của ${targetUser.username} về mặc định (123456)?`
-      : `Reset password for ${targetUser.username} to default (123456)?`;
+  const handleResetPassword = (targetUser: AdminUserItem) => {
+    setResetPasswordTarget(targetUser);
+    setResetPasswordValue('123456');
+  };
 
-    if (confirm(confirmMsg)) {
-      try {
-        const targetIdentifier = targetUser.email || targetUser.username;
-        await adminService.resetPassword(targetUser.id, '123456', targetIdentifier);
-        showToast(
-          isVie
-            ? `Đã đặt lại mật khẩu của ${targetUser.username} về 123456.`
-            : `Password for ${targetUser.username} reset to 123456.`
-        );
-      } catch {
-        showToast(isVie ? 'Không thể đặt lại mật khẩu.' : 'Failed to reset password.');
-      }
+  const confirmResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetPasswordTarget) return;
+    const pwd = resetPasswordValue.trim();
+    if (pwd.length < 6) {
+      showToast(isVie ? 'Mật khẩu mới phải có tối thiểu 6 ký tự.' : 'New password must be at least 6 characters.');
+      return;
+    }
+    try {
+      const targetIdentifier = resetPasswordTarget.email || resetPasswordTarget.username;
+      await adminService.resetPassword(resetPasswordTarget.id, pwd, targetIdentifier);
+      showToast(
+        isVie
+          ? `Đã đặt lại mật khẩu của ${resetPasswordTarget.username} thành công.`
+          : `Password for ${resetPasswordTarget.username} has been reset.`
+      );
+      setResetPasswordTarget(null);
+    } catch {
+      showToast(isVie ? 'Không thể đặt lại mật khẩu.' : 'Failed to reset password.');
     }
   };
 
-  const handleDeleteUser = async (targetUser: AdminUserItem) => {
+  const handleDeleteUser = (targetUser: AdminUserItem) => {
     if (targetUser.username === 'admin' || targetUser.email === 'admin@hnue.edu.vn') {
-      alert(isVie ? 'Không thể xóa tài khoản Quản trị viên tối cao!' : 'Cannot delete Super Admin account!');
+      showToast(isVie ? 'Không thể xóa tài khoản Quản trị viên mặc định!' : 'Cannot delete default Admin account!');
       return;
     }
+    setDeleteUserTarget(targetUser);
+  };
 
-    const confirmMsg = isVie
-      ? `CẢNH BÁO: Xóa người dùng ${targetUser.username} sẽ xóa toàn bộ bài nộp và dữ liệu liên quan. Bạn có chắc không?`
-      : `WARNING: Deleting user ${targetUser.username} will remove all associated submissions. Are you sure?`;
-
-    if (confirm(confirmMsg)) {
-      try {
-        const targetIdentifier = targetUser.email || targetUser.username;
-        await adminService.deleteUser(targetUser.id, targetIdentifier);
-        setUsersList((prev) => prev.filter((u) => u.id !== targetUser.id));
-        showToast(
-          isVie
-            ? `Đã xóa vĩnh viễn tài khoản ${targetUser.username}.`
-            : `User ${targetUser.username} permanently deleted.`
-        );
-      } catch {
-        showToast(isVie ? 'Không thể xóa người dùng.' : 'Failed to delete user.');
-      }
+  const confirmDeleteUser = async () => {
+    if (!deleteUserTarget) return;
+    try {
+      const targetIdentifier = deleteUserTarget.email || deleteUserTarget.username;
+      await adminService.deleteUser(deleteUserTarget.id, targetIdentifier);
+      setUsersList((prev) => prev.filter((u) => u.id !== deleteUserTarget.id));
+      showToast(
+        isVie
+          ? `Đã xóa vĩnh viễn tài khoản ${deleteUserTarget.username}.`
+          : `User ${deleteUserTarget.username} permanently deleted.`
+      );
+      setDeleteUserTarget(null);
+    } catch {
+      showToast(isVie ? 'Không thể xóa người dùng.' : 'Failed to delete user.');
     }
   };
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
+    setCreateUserError(null);
     if (!newUserData.username || !newUserData.email || !newUserData.name) {
-      alert(isVie ? 'Vui lòng điền đủ các trường bắt buộc' : 'Please fill all required fields');
+      setCreateUserError(isVie ? 'Vui lòng điền đủ các trường bắt buộc.' : 'Please fill in all required fields.');
       return;
     }
     try {
       const created = await adminService.createUser(newUserData);
       setUsersList((prev) => [...prev, created]);
       setIsCreateUserOpen(false);
+      setCreateUserError(null);
       setNewUserData({
         username: '',
         email: '',
@@ -261,7 +273,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           : `Created account ${created.username} successfully!`
       );
     } catch {
-      alert(
+      setCreateUserError(
         isVie
           ? 'Không thể tạo tài khoản. Vui lòng kiểm tra trùng tên đăng nhập hoặc email.'
           : 'Failed to create user. Duplicate username or email.'
@@ -315,13 +327,55 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     });
   };
 
+  const translateDepartment = (dept?: string): string => {
+    if (!dept || isVie) return dept || '';
+    const map: Record<string, string> = {
+      'Khoa Công nghệ Thông tin': 'Faculty of IT',
+      'Phòng Quản trị Hệ thống': 'System Admin Office',
+      'Trung tâm CNTT': 'IT Center',
+      'Bộ môn Khoa học Máy tính': 'Dept. of Computer Science',
+      'Bộ môn Hệ thống Thông tin': 'Dept. of Information Systems',
+      'Đội Ứng cứu Sự cố': 'Incident Response Team',
+    };
+    return map[dept] || dept;
+  };
+
+  const translateIncident = (log: SecurityIncident): { title: string; error: string } => {
+    if (isVie) return { title: log.exercise_title, error: log.error_message };
+    const titleMap: Record<string, string> = {
+      'Tìm hai số có tổng bằng S': 'Two Sum Problem',
+      'Dãy con tăng dài nhất (LIS)': 'Longest Increasing Subsequence (LIS)',
+    };
+    const errorMap: Record<string, string> = {
+      "Vi phạm an ninh: Module 'os' bị nghiêm cấm trong Docker Sandbox.":
+        "Security violation: Module 'os' is strictly prohibited inside Docker Sandbox.",
+      'Cảnh báo tài nguyên: Vượt ngưỡng bộ nhớ cho phép (Memory Limit > 128MB).':
+        'Resource alert: Exceeded maximum memory allocation (Memory Limit > 128MB).',
+    };
+    return {
+      title: titleMap[log.exercise_title] || log.exercise_title,
+      error: errorMap[log.error_message] || log.error_message,
+    };
+  };
+
+  const defaultEnPrompt =
+    'You are "AI Code Mentor" in a pedagogical programming platform. Guide students using Socratic questioning, point out conceptual bugs, and never give away complete working solutions.';
+
   return (
     <div className="flex min-h-screen w-full bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 flex-row font-sans transition-colors duration-150">
-      {/* Toast Notification */}
+      {/* Toast Notification (Positioned cleanly below header bar so it never overlaps top-right actions) */}
       {toastMessage && (
-        <div className="fixed top-5 right-5 z-50 flex items-center gap-2 bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950 px-4 py-3 rounded-xl shadow-2xl border border-slate-700 animate-bounce">
-          <CheckCircle2 className="w-5 h-5 text-emerald-400 dark:text-slate-950" />
-          <span className="text-sm font-medium">{toastMessage}</span>
+        <div className="fixed top-16 right-6 z-50 flex items-center gap-2 bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950 px-4 py-2.5 rounded-xl shadow-xl border border-slate-700 dark:border-emerald-400">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 dark:text-slate-950 shrink-0" />
+          <span className="text-xs font-semibold">{toastMessage}</span>
+          <button
+            type="button"
+            onClick={() => setToastMessage(null)}
+            className="ml-1 opacity-70 hover:opacity-100 cursor-pointer"
+            aria-label="Close notification"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
@@ -513,7 +567,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
                 <div className="max-h-[420px] overflow-y-auto overflow-x-auto scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-700">
                   <table className="w-full text-left text-xs">
-                    <thead className="sticky top-0 z-10 bg-slate-50/95 dark:bg-slate-800/95 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800 text-slate-500 uppercase text-[10px] font-bold tracking-wider">
+                    <thead className="sticky top-0 z-20 bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 shadow-xs text-slate-500 dark:text-slate-300 uppercase text-[10px] font-bold tracking-wider">
                       <tr>
                         <th className="px-5 py-3.5">{isVie ? 'Người dùng' : 'User'}</th>
                         <th className="px-5 py-3.5">{isVie ? 'Vai trò (Role)' : 'Role'}</th>
@@ -575,7 +629,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 {u.student_id ? (
                                   <div>{isVie ? `Mã SV: ${u.student_id}` : `ID: ${u.student_id}`}</div>
                                 ) : (
-                                  <div>{u.class_group || (isVie ? 'Chưa gán' : 'Unassigned')}</div>
+                                  <div>{translateDepartment(u.class_group) || (isVie ? 'Chưa gán' : 'Unassigned')}</div>
                                 )}
                               </td>
                               <td className="px-5 py-3.5">
@@ -668,7 +722,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
 
                 <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex items-start gap-4">
-                  <div className="p-3 rounded-xl bg-violet-50 dark:bg-violet-950/50 text-violet-600 dark:text-violet-400 shrink-0">
+                  <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 shrink-0">
                     <Server className="w-6 h-6" />
                   </div>
                   <div>
@@ -762,9 +816,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 ) : (
                   <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-[420px] overflow-y-auto scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-700 pr-1">
                     {securityLogs.map((log) => {
-                      const ipAddress = `192.168.1.10${log.id}`;
+                      const ipAddress = `192.168.1.${(log.id % 200) + 10}`;
                       const isBlocked = blockedIps.has(ipAddress);
                       const isResolved = resolvedIncidents.has(log.id);
+                      const localizedLog = translateIncident(log);
 
                       return (
                         <div
@@ -786,14 +841,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               <span className="font-semibold text-xs text-slate-900 dark:text-white">
                                 {getCleanDisplayName(log.user_name)} (@{log.username})
                               </span>
-                              <span className="text-xs text-slate-400">• {log.exercise_title}</span>
+                              <span className="text-xs text-slate-400">• {localizedLog.title}</span>
                               <span className="text-[11px] font-mono text-slate-500 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
                                 IP: {ipAddress}
                               </span>
                             </div>
 
                             <div className="text-xs font-mono text-rose-500 bg-rose-50 dark:bg-rose-950/30 px-2.5 py-1 rounded inline-block">
-                              {log.error_message}
+                              {localizedLog.error}
                             </div>
 
                             <div className="text-[11px] text-slate-400 font-sans">
@@ -852,7 +907,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               {/* Model Selection Card */}
               <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs p-6">
                 <h3 className="font-bold text-base text-slate-900 dark:text-white flex items-center gap-2 mb-1">
-                  <Bot className="w-5 h-5 text-violet-500" />
+                  <Bot className="w-5 h-5 text-emerald-500" />
                   <span>{isVie ? 'Cấu hình Nhà cung cấp & Mô hình AI' : 'AI Provider & Model Architecture'}</span>
                 </h3>
                 <p className="text-xs text-slate-500 mb-6">
@@ -1053,7 +1108,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                 <textarea
                   rows={6}
-                  value={aiConfig.system_prompt}
+                  value={
+                    !isVie && aiConfig.system_prompt.startsWith('Bạn là "AI Code Mentor"')
+                      ? defaultEnPrompt
+                      : aiConfig.system_prompt
+                  }
                   onChange={(e) => setAiConfig({ ...aiConfig, system_prompt: e.target.value })}
                   className="w-full p-4 font-mono text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
@@ -1079,30 +1138,30 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <div className="space-y-6">
               {/* Metric Cards - Minimalist, No tiny subtitle, overflow-hidden */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="relative overflow-hidden p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-                  <div className="text-xs text-slate-500 font-semibold uppercase">{isVie ? 'Tổng lượt nộp bài' : 'Total Submissions'}</div>
-                  <div className="text-3xl font-black mt-2 text-slate-900 dark:text-white">
+                <div className="relative overflow-hidden p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+                  <div className="text-sm font-medium text-slate-500 dark:text-slate-400 font-sans">{isVie ? 'Tổng lượt nộp bài' : 'Total Submissions'}</div>
+                  <div className="text-3xl font-bold tracking-tight mt-2 text-slate-900 dark:text-white font-sans">
                     {analytics.total_submissions}
                   </div>
                 </div>
 
-                <div className="relative overflow-hidden p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-                  <div className="text-xs text-slate-500 font-semibold uppercase">{isVie ? 'Tỷ lệ nộp đạt' : 'Acceptance Rate'}</div>
-                  <div className="text-3xl font-black mt-2 text-emerald-500">
+                <div className="relative overflow-hidden p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+                  <div className="text-sm font-medium text-slate-500 dark:text-slate-400 font-sans">{isVie ? 'Tỷ lệ nộp đạt' : 'Acceptance Rate'}</div>
+                  <div className="text-3xl font-bold tracking-tight mt-2 text-emerald-600 dark:text-emerald-400 font-sans">
                     {analytics.overall_pass_rate}%
                   </div>
                 </div>
 
-                <div className="relative overflow-hidden p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-                  <div className="text-xs text-slate-500 font-semibold uppercase">{isVie ? 'Ngân hàng bài tập' : 'Exercise Bank'}</div>
-                  <div className="text-3xl font-black mt-2 text-slate-900 dark:text-white">
+                <div className="relative overflow-hidden p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+                  <div className="text-sm font-medium text-slate-500 dark:text-slate-400 font-sans">{isVie ? 'Ngân hàng bài tập' : 'Exercise Bank'}</div>
+                  <div className="text-3xl font-bold tracking-tight mt-2 text-slate-900 dark:text-white font-sans">
                     {analytics.total_exercises}
                   </div>
                 </div>
 
-                <div className="relative overflow-hidden p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-                  <div className="text-xs text-slate-500 font-semibold uppercase">{isVie ? 'Mã độc bị chặn' : 'Security Blocks'}</div>
-                  <div className="text-3xl font-black mt-2 text-rose-500">
+                <div className="relative overflow-hidden p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+                  <div className="text-sm font-medium text-slate-500 dark:text-slate-400 font-sans">{isVie ? 'Mã độc bị chặn' : 'Security Blocks'}</div>
+                  <div className="text-3xl font-bold tracking-tight mt-2 text-rose-600 dark:text-rose-400 font-sans">
                     {analytics.security_incidents_count}
                   </div>
                 </div>
@@ -1167,8 +1226,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         >
                           <defs>
                             <linearGradient id="adminSubAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="#6366f1" stopOpacity="0.25" />
-                              <stop offset="100%" stopColor="#6366f1" stopOpacity="0.0" />
+                              <stop offset="0%" stopColor="#10b981" stopOpacity="0.25" />
+                              <stop offset="100%" stopColor="#10b981" stopOpacity="0.0" />
                             </linearGradient>
                           </defs>
 
@@ -1221,7 +1280,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <polyline
                             points={polylinePoints}
                             fill="none"
-                            stroke="#6366f1"
+                            stroke="#10b981"
                             strokeWidth="3"
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -1307,6 +1366,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
 
             <form onSubmit={handleCreateUser} className="space-y-3">
+              {createUserError && (
+                <div className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 text-xs font-medium">
+                  {createUserError}
+                </div>
+              )}
               <div>
                 <label className="block text-xs font-semibold mb-1">{isVie ? 'Tên đăng nhập *' : 'Username *'}</label>
                 <input
@@ -1402,7 +1466,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <span>{isVie ? 'Chi tiết Đoạn mã Vi phạm Bảo mật' : 'Security Incident Source Code'}</span>
                 </h3>
                 <div className="text-xs text-slate-400 mt-0.5">
-                  {getCleanDisplayName(selectedIncident.user_name)} (@{selectedIncident.username}) • {selectedIncident.exercise_title}
+                  {getCleanDisplayName(selectedIncident.user_name)} (@{selectedIncident.username}) • {translateIncident(selectedIncident).title}
                 </div>
               </div>
               <button
@@ -1416,7 +1480,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             <div className="space-y-3">
               <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 text-xs font-mono">
-                {selectedIncident.error_message}
+                {translateIncident(selectedIncident).error}
               </div>
 
               <div>
@@ -1434,6 +1498,104 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 className="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-xs font-semibold rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer"
               >
                 {isVie ? 'Đóng' : 'Close'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: ĐẶT LẠI MẬT KHẨU */}
+      {resetPasswordTarget && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl animate-in fade-in zoom-in-95">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
+              <h3 className="font-bold text-base flex items-center gap-2 text-slate-900 dark:text-white">
+                <KeyRound className="w-4 h-4 text-emerald-500" />
+                <span>{isVie ? 'Đặt lại mật khẩu' : 'Reset Password'}</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setResetPasswordTarget(null)}
+                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={confirmResetPassword} className="space-y-4">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {isVie
+                  ? `Cấp mật khẩu mới cho tài khoản @${resetPasswordTarget.username} (${resetPasswordTarget.email}):`
+                  : `Set a new password for @${resetPasswordTarget.username} (${resetPasswordTarget.email}):`}
+              </p>
+              <div>
+                <label className="block text-xs font-semibold mb-1.5 text-slate-700 dark:text-slate-300">
+                  {isVie ? 'Mật khẩu mới (tối thiểu 6 ký tự)' : 'New Password (min 6 chars)'}
+                </label>
+                <input
+                  type="text"
+                  required
+                  minLength={6}
+                  value={resetPasswordValue}
+                  onChange={(e) => setResetPasswordValue(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setResetPasswordTarget(null)}
+                  className="px-4 py-2 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                >
+                  {isVie ? 'Hủy bỏ' : 'Cancel'}
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow-xs transition cursor-pointer"
+                >
+                  {isVie ? 'Cập nhật mật khẩu' : 'Confirm Reset'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: XÁC NHẬN XÓA NGƯỜI DÙNG */}
+      {deleteUserTarget && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl animate-in fade-in zoom-in-95">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
+              <h3 className="font-bold text-base flex items-center gap-2 text-rose-600 dark:text-rose-400">
+                <Trash2 className="w-4 h-4" />
+                <span>{isVie ? 'Xác nhận xóa tài khoản' : 'Confirm Account Deletion'}</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setDeleteUserTarget(null)}
+                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-5">
+              {isVie
+                ? `Bạn có chắc chắn muốn xóa vĩnh viễn tài khoản @${deleteUserTarget.username}? Thao tác này không thể hoàn tác.`
+                : `Are you sure you want to permanently delete @${deleteUserTarget.username}? This action cannot be undone.`}
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDeleteUserTarget(null)}
+                className="px-4 py-2 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+              >
+                {isVie ? 'Hủy bỏ' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                onClick={confirmDeleteUser}
+                className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-semibold shadow-xs transition cursor-pointer"
+              >
+                {isVie ? 'Xóa vĩnh viễn' : 'Delete Permanently'}
               </button>
             </div>
           </div>

@@ -568,6 +568,28 @@ export function toggleAccountStatus(
   return newStatus;
 }
 
+export function setAccountStatus(
+  accountIdOrEmail: string | number,
+  newStatus: 'active' | 'locked'
+): 'active' | 'locked' {
+  const accounts = getStoredAccounts();
+  const target = String(accountIdOrEmail).trim().toLowerCase();
+  const accIndex = accounts.findIndex(
+    (acc) =>
+      String(acc.user.id).toLowerCase() === target ||
+      (acc.user.username || '').toLowerCase() === target ||
+      acc.user.email.toLowerCase() === target
+  );
+
+  if (accIndex === -1) return newStatus;
+
+  accounts[accIndex].user.status = newStatus;
+  accounts[accIndex].user.isActive = newStatus === 'active';
+  saveStoredAccounts(accounts);
+
+  return newStatus;
+}
+
 export function adminCreateAccount(data: {
   name: string;
   email: string;

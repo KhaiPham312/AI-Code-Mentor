@@ -254,7 +254,7 @@ export const ProblemDescription: React.FC<ProblemDescriptionProps> = ({
                 isDark ? 'text-slate-200' : 'text-neutral-900'
               }`}
             >
-              <MathMarkdownRenderer content={displayExercise.description} />
+              <MathMarkdownRenderer content={displayExercise.description} theme={isDark ? 'dark' : 'light'} />
             </div>
 
             {/* Input & Output Format */}
@@ -278,7 +278,7 @@ export const ProblemDescription: React.FC<ProblemDescriptionProps> = ({
                     isDark ? 'text-slate-300' : 'text-neutral-900'
                   }`}
                 >
-                  <MathMarkdownRenderer content={displayExercise.inputFormat} />
+                  <MathMarkdownRenderer content={displayExercise.inputFormat} theme={isDark ? 'dark' : 'light'} />
                 </div>
               </div>
 
@@ -301,7 +301,7 @@ export const ProblemDescription: React.FC<ProblemDescriptionProps> = ({
                     isDark ? 'text-slate-300' : 'text-neutral-900'
                   }`}
                 >
-                  <MathMarkdownRenderer content={displayExercise.outputFormat} />
+                  <MathMarkdownRenderer content={displayExercise.outputFormat} theme={isDark ? 'dark' : 'light'} />
                 </div>
               </div>
             </div>
@@ -326,7 +326,7 @@ export const ProblemDescription: React.FC<ProblemDescriptionProps> = ({
                   <li key={i} className="flex items-start gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-1.5 flex-shrink-0" />
                     <span>
-                      <MathMarkdownRenderer content={c} />
+                      <MathMarkdownRenderer content={c} theme={isDark ? 'dark' : 'light'} />
                     </span>
                   </li>
                 ))}
@@ -402,7 +402,7 @@ export const ProblemDescription: React.FC<ProblemDescriptionProps> = ({
                         }`}
                       >
                         <span>{t.sampleExplainLabel}</span>
-                        <MathMarkdownRenderer content={tc.explanation} />
+                        <MathMarkdownRenderer content={tc.explanation} theme={isDark ? 'dark' : 'light'} />
                       </div>
                     )}
                   </div>

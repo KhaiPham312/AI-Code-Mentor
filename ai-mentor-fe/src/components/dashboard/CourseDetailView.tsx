@@ -254,7 +254,7 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
   const trackTitle = currentLang === 'vie' ? track.nameVie : track.nameEng;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-20">
       {/* 1. BREADCRUMB HEADER & BACK BUTTON */}
       <div className="flex flex-col gap-4">
         <div>
@@ -687,7 +687,7 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
                         </div>
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 font-bold text-indigo-600 dark:text-indigo-400 font-sans">
+                    <td className="py-3.5 px-4 font-bold text-emerald-600 dark:text-[#00EA64] font-sans">
                       {entry.totalScore} / {entry.totalExercises * 10}
                     </td>
                     <td className="py-3.5 px-4 font-mono text-[11px]">

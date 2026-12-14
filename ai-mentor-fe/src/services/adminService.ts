@@ -3,7 +3,7 @@ import { UserRole } from '../types/auth';
 import {
   getAllAccounts,
   updateAccountRole as mockUpdateRole,
-  toggleAccountStatus as mockToggleStatus,
+  setAccountStatus as mockSetAccountStatus,
   adminCreateAccount as mockCreateAccount,
   adminResetPassword as mockResetPass,
   adminDeleteAccount as mockDeleteAcc,
@@ -88,6 +88,7 @@ export const adminService = {
           { date: '04/11', submissions: 29 },
           { date: '05/11', submissions: 42 },
           { date: '06/11', submissions: 40 },
+          { date: '07/11', submissions: 38 },
         ],
         top_languages: [
           { language: 'Python', count: 85 },
@@ -210,12 +211,13 @@ export const adminService = {
         body: JSON.stringify({ is_active: isActive }),
       });
     } catch {
+      const targetStatus = isActive ? 'active' : 'locked';
       if (userEmailOrUsername) {
-        mockToggleStatus(userEmailOrUsername);
+        mockSetAccountStatus(userEmailOrUsername, targetStatus);
       } else {
         const accounts = getAllAccounts();
         const acc = accounts[userId - 1];
-        if (acc) mockToggleStatus(acc.user.email);
+        if (acc) mockSetAccountStatus(acc.user.email, targetStatus);
       }
       return {
         id: userId,

@@ -906,7 +906,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
               {/* Table */}
               <div className="max-h-[420px] overflow-y-auto overflow-x-auto scrollbar-thin rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
                 <table className="w-full text-left border-collapse">
-                  <thead className="sticky top-0 z-10 bg-slate-50/95 dark:bg-slate-800/95 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800 font-bold font-sans text-neutral-600 dark:text-slate-400">
+                  <thead className="sticky top-0 z-20 bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 shadow-xs font-bold font-sans text-neutral-600 dark:text-slate-300">
                     <tr className="border-b border-slate-200 dark:border-slate-800 font-bold font-sans">
                       <th className="py-3 px-4">{isVie ? 'Sinh viên' : 'Student'}</th>
                       <th className="py-3 px-4">{isVie ? 'Bài tập' : 'Assignment'}</th>
@@ -1044,7 +1044,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
 
                         {/* Title */}
                         <div className="min-w-0 flex-1">
-                          <h4 className="text-[17px] font-semibold text-slate-800 dark:text-slate-100 leading-snug group-hover:text-emerald-600 dark:group-hover:text-[#00EA64] transition-colors truncate font-sans">
+                          <h4 className="text-[15px] xl:text-[16px] font-semibold text-slate-800 dark:text-slate-100 leading-snug group-hover:text-emerald-600 dark:group-hover:text-[#00EA64] transition-colors line-clamp-2 font-sans">
                             {courseTitle}
                           </h4>
                         </div>
@@ -1313,7 +1313,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                     {/* Table */}
                     <div className="max-h-[420px] overflow-y-auto overflow-x-auto scrollbar-thin rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-sans">
                       <table className="w-full text-left border-collapse">
-                        <thead className="sticky top-0 z-10 bg-slate-50/95 dark:bg-slate-800/95 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800 font-bold text-neutral-600 dark:text-slate-400">
+                        <thead className="sticky top-0 z-20 bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 shadow-xs font-bold text-neutral-600 dark:text-slate-300">
                           <tr className="border-b border-slate-200 dark:border-slate-800 font-bold">
                             <th className="py-3 px-4 text-center w-16">{isVie ? 'Hạng' : 'Rank'}</th>
                             <th className="py-3 px-4">{isVie ? 'Sinh viên' : 'Student'}</th>
@@ -1540,7 +1540,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                     {/* Table with columns matching Live Submissions Stream */}
                     <div className="max-h-[420px] overflow-y-auto overflow-x-auto scrollbar-thin rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
                       <table className="w-full text-left border-collapse">
-                        <thead className="sticky top-0 z-10 bg-slate-50/95 dark:bg-slate-800/95 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800 font-bold font-sans text-neutral-600 dark:text-slate-400">
+                        <thead className="sticky top-0 z-20 bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 shadow-xs font-bold font-sans text-neutral-600 dark:text-slate-300">
                           <tr className="border-b border-slate-200 dark:border-slate-800 font-bold font-sans">
                             <th className="py-3 px-4">{isVie ? 'Sinh viên' : 'Student'}</th>
                             <th className="py-3 px-4">{isVie ? 'Bài tập' : 'Assignment'}</th>
@@ -1653,7 +1653,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                     {/* Problem Leaderboard Table */}
                     <div className="max-h-[420px] overflow-y-auto overflow-x-auto scrollbar-thin rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-sans">
                       <table className="w-full text-left border-collapse">
-                        <thead className="sticky top-0 z-10 bg-slate-50/95 dark:bg-slate-800/95 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800 font-bold text-neutral-600 dark:text-slate-400">
+                        <thead className="sticky top-0 z-20 bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 shadow-xs font-bold text-neutral-600 dark:text-slate-300">
                           <tr className="border-b border-slate-200 dark:border-slate-800 font-bold">
                             <th className="py-3 px-4 text-center w-16">{isVie ? 'Hạng' : 'Rank'}</th>
                             <th className="py-3 px-4">{isVie ? 'Sinh viên' : 'Student'}</th>
@@ -1815,7 +1815,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
             >
               <div className="max-h-[420px] overflow-y-auto overflow-x-auto scrollbar-thin text-xs">
                 <table className="w-full text-left border-collapse">
-                  <thead className="sticky top-0 z-10 bg-slate-50/95 dark:bg-slate-800/95 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800 font-bold text-neutral-600 dark:text-slate-400">
+                  <thead className="sticky top-0 z-20 bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 shadow-xs font-bold text-neutral-600 dark:text-slate-300">
                     <tr className="border-b border-slate-200 dark:border-slate-800 font-bold">
                       <th className="py-3 px-4">{isVie ? 'Sinh viên' : 'Student'}</th>
                       <th className="py-3 px-4">{isVie ? 'Bài tập' : 'Problem'}</th>
@@ -1887,15 +1887,15 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                             })()}
                           </td>
 
-                          <td className="py-3 px-4 text-center">
+                          <td className="py-3 px-4 text-center whitespace-nowrap">
                             {log.resolved ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-sans">
-                                <CheckCircle2 className="w-3 h-3" />
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-sans">
+                                <CheckCircle2 className="w-3 h-3 shrink-0" />
                                 <span>{isVie ? 'Đã tự sửa' : 'Resolved'}</span>
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 animate-pulse font-sans">
-                                <AlertTriangle className="w-3 h-3" />
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 animate-pulse font-sans">
+                                <AlertTriangle className="w-3 h-3 shrink-0" />
                                 <span>{isVie ? 'Cần giúp' : 'Stuck'}</span>
                               </span>
                             )}
@@ -1975,9 +1975,9 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
             >
               <div className="max-h-[420px] overflow-y-auto overflow-x-auto scrollbar-thin text-xs">
                 <table className="w-full text-left border-collapse">
-                  <thead className="sticky top-0 z-10 bg-slate-50/95 dark:bg-slate-800/95 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800 font-bold text-neutral-600 dark:text-slate-400">
+                  <thead className="sticky top-0 z-20 bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 shadow-xs font-bold text-neutral-600 dark:text-slate-300">
                     <tr className="border-b border-slate-200 dark:border-slate-800 font-bold">
-                      <th className="py-3 px-4">MSSV</th>
+                      <th className="py-3 px-4">{isVie ? 'MSSV' : 'Student ID'}</th>
                       <th className="py-3 px-4">{isVie ? 'Họ và tên' : 'Student Name'}</th>
                       <th className="py-3 px-4">{isVie ? 'Bài tập đã giải' : 'Solved'}</th>
                       <th className="py-3 px-4">{isVie ? 'Điểm trung bình (GPA)' : 'GPA'}</th>

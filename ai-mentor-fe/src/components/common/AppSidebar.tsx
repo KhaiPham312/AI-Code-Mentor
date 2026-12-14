@@ -119,6 +119,20 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       ? 'Sinh viên'
       : 'Student';
 
+  const translateUnit = (unit?: string): string => {
+    if (!unit || isVie) return unit || '';
+    const map: Record<string, string> = {
+      'Khoa Công nghệ Thông tin': 'Faculty of IT',
+      'Phòng Quản trị Hệ thống': 'System Admin Office',
+      'Trung tâm CNTT': 'IT Center',
+      'Bộ môn Khoa học Máy tính': 'Dept. of Computer Science',
+      'Bộ môn Hệ thống Thông tin': 'Dept. of Information Systems',
+      'Đội Ứng cứu Sự cố': 'Incident Response Team',
+    };
+    return map[unit] || unit;
+  };
+  const displayClassGroup = translateUnit(user.classGroup);
+
   // Navigation items by role
   const navItems = (() => {
     if (role === 'teacher') {
@@ -327,9 +341,9 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
             <div
               className={`w-9 h-9 rounded-full mx-auto flex items-center justify-center font-semibold text-xs select-none shrink-0 cursor-default ${
                 role === 'admin'
-                  ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30'
+                  ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30'
                   : role === 'teacher'
-                  ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30'
+                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30'
                   : 'bg-emerald-500/15 text-emerald-600 dark:text-[#00EA64] border border-emerald-500/30'
               }`}
               title={cleanName}
@@ -358,9 +372,9 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
               <div
                 className={`w-9 h-9 rounded-full flex items-center justify-center font-semibold text-xs shrink-0 select-none ${
                   role === 'admin'
-                    ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30'
+                    ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30'
                     : role === 'teacher'
-                    ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30'
+                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30'
                     : 'bg-emerald-500/15 text-emerald-600 dark:text-[#00EA64] border border-emerald-500/30'
                 }`}
               >
@@ -372,7 +386,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                   {cleanName}
                 </div>
                 <div className="text-[10px] text-slate-500 dark:text-slate-400 font-medium truncate">
-                  {roleBadgeText} {user.classGroup ? `• ${user.classGroup}` : ''}
+                  {roleBadgeText} {displayClassGroup ? `• ${displayClassGroup}` : ''}
                 </div>
               </div>
             </div>
@@ -392,7 +406,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
               </div>
               <div className="mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-[#00EA64] border border-emerald-200 dark:border-emerald-800/50">
                 <span>{roleBadgeText}</span>
-                {user.classGroup && <span>• {user.classGroup}</span>}
+                {displayClassGroup && <span>• {displayClassGroup}</span>}
               </div>
             </div>
 
@@ -435,7 +449,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                 }}
                 className="w-full text-left px-3 py-2 flex items-center gap-2.5 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
               >
-                <KeyRound className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                <KeyRound className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <span>{isVie ? 'Cài đặt (Đổi mật khẩu)' : 'Settings (Password)'}</span>
               </button>
 

@@ -35,28 +35,31 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
   const userKey = getUserStorageKey(user);
   const solvedCount = getUserSolvedExerciseIds(userKey).length;
   const rawName = user?.name ? user.name.replace(/\s*\([^)]*\)/g, '').trim() : '';
-  const currentStudentName = rawName
-    ? `${rawName} (${currentLang === 'vie' ? 'Bạn' : 'You'})`
-    : (currentLang === 'vie' ? 'Bạn' : 'You');
-  const avatarLetter = rawName ? rawName.charAt(0).toUpperCase() : 'U';
+  const currentStudentName = rawName || (currentLang === 'vie' ? 'Sinh viên' : 'Student');
+  const avatarLetter = rawName
+    ? rawName.split(' ').filter(Boolean).slice(-2).map((w) => w[0]).join('').toUpperCase()
+    : 'U';
 
-  const students: LeaderboardStudent[] = [
-    { rank: 1, name: 'Trần Quang Huy', avatar: 'H', classGroup: 'K72 CNTT A', solvedCount: 58, score: 2840, streak: 14 },
-    { rank: 2, name: 'Lê Hoàng Long', avatar: 'L', classGroup: 'K72 CNTT A', solvedCount: 52, score: 2590, streak: 12 },
-    { rank: 3, name: 'Phạm Thu Trang', avatar: 'T', classGroup: 'K72 CNTT B', solvedCount: 47, score: 2310, streak: 9 },
+  const rawStudents: Omit<LeaderboardStudent, 'rank'>[] = [
+    { name: 'Trần Quang Huy', avatar: 'QH', classGroup: 'K72 CNTT A', solvedCount: 58, score: 2840, streak: 14 },
+    { name: 'Lê Hoàng Long', avatar: 'HL', classGroup: 'K72 CNTT A', solvedCount: 52, score: 2590, streak: 12 },
+    { name: 'Phạm Thu Trang', avatar: 'TT', classGroup: 'K72 CNTT B', solvedCount: 47, score: 2310, streak: 9 },
     {
-      rank: 4,
       name: currentStudentName,
       avatar: avatarLetter,
-      classGroup: 'K72 CNTT A',
+      classGroup: user?.classGroup || 'K72 CNTT A',
       solvedCount: solvedCount,
       score: solvedCount * 80 + (solvedCount > 0 ? 10 : 0),
-      streak: solvedCount > 0 ? 5 : 0,
+      streak: solvedCount > 0 ? Math.min(solvedCount, 5) : 0,
       isCurrentUser: true,
     },
-    { rank: 5, name: 'Đỗ Minh Đức', avatar: 'D', classGroup: 'K72 CNTT A', solvedCount: 16, score: 1200, streak: 4 },
-    { rank: 6, name: 'Vũ Thị Mai', avatar: 'M', classGroup: 'K72 CNTT B', solvedCount: 14, score: 1050, streak: 3 },
+    { name: 'Đỗ Minh Đức', avatar: 'MĐ', classGroup: 'K72 CNTT A', solvedCount: 16, score: 1200, streak: 4 },
+    { name: 'Vũ Thị Mai', avatar: 'TM', classGroup: 'K72 CNTT B', solvedCount: 14, score: 1050, streak: 3 },
   ];
+
+  const students: LeaderboardStudent[] = [...rawStudents]
+    .sort((a, b) => b.score - a.score || b.solvedCount - a.solvedCount || b.streak - a.streak)
+    .map((s, idx) => ({ ...s, rank: idx + 1 }));
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
@@ -155,8 +158,8 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                               {student.name}
                             </span>
                             {student.isCurrentUser && (
-                              <span className="px-1.5 py-0.2 rounded text-[10px] bg-emerald-500/20 text-[#1BA94C] dark:text-[#00EA64]">
-                                You
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/20 text-[#1BA94C] dark:text-[#00EA64]">
+                                {currentLang === 'vie' ? 'Bạn' : 'You'}
                               </span>
                             )}
                           </div>

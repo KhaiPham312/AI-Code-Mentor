@@ -106,7 +106,7 @@ export const PracticeSkillsGrid: React.FC<PracticeSkillsGridProps> = ({
 
               {/* Right: Course Title */}
               <div className="min-w-0 flex-1">
-                <h3 className="text-[17px] font-semibold text-slate-800 dark:text-slate-100 leading-snug group-hover:text-emerald-600 dark:group-hover:text-[#00EA64] transition-colors truncate font-sans">
+                <h3 className="text-[15px] xl:text-[16px] font-semibold text-slate-800 dark:text-slate-100 leading-snug group-hover:text-emerald-600 dark:group-hover:text-[#00EA64] transition-colors line-clamp-2 font-sans">
                   {title}
                 </h3>
               </div>

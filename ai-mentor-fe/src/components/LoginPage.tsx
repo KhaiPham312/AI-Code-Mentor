@@ -11,6 +11,8 @@ interface LoginPageProps {
   onLoginSuccess: (user: User, token: string) => void;
   currentLang?: Language;
   onLanguageChange?: (newLang: Language) => void;
+  currentTheme?: 'dark' | 'light';
+  onThemeToggle?: () => void;
 }
 
 type AuthRouteView = 'login' | 'forgot' | 'reset';
@@ -76,6 +78,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   onLoginSuccess,
   currentLang = 'vie',
   onLanguageChange,
+  currentTheme = 'light',
+  onThemeToggle,
 }) => {
   const initialNav = parseAuthUrl();
   const [authView, setAuthView] = useState<AuthRouteView>(initialNav.view);
@@ -137,6 +141,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       sidebar={<BrandSidebar lang={lang} />}
       currentLang={lang}
       onLanguageChange={handleLanguageChange}
+      currentTheme={currentTheme}
+      onThemeToggle={onThemeToggle}
     >
       {authView === 'forgot' && (
         <ForgotPasswordForm
